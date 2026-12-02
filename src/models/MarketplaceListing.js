@@ -54,5 +54,7 @@ const MarketplaceListingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+MarketplaceListingSchema.index({ createdAt: -1 });
+
 export default mongoose.models.MarketplaceListing ||
   mongoose.model("MarketplaceListing", MarketplaceListingSchema);

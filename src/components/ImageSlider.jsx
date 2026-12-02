@@ -15,9 +15,10 @@ const images = [
 
 export default function ImageSlider() {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
 
-  // Auto slide every 2 seconds
   useEffect(() => {
+    setMounted(true);
     const interval = setInterval(() => {
       setCurrentIndex((prevIndex) =>
         prevIndex === images.length - 1 ? 0 : prevIndex + 1
@@ -27,11 +28,13 @@ export default function ImageSlider() {
     return () => clearInterval(interval);
   }, []);
 
+  const visibleImages = mounted ? images : [images[0]];
+
   return (
     <div className="relative w-full aspect-square overflow-hidden rounded-xl">
-      {images.map((img, index) => (
+      {visibleImages.map((img, index) => (
         <div
-          key={index}
+          key={img.src}
           className={`absolute inset-0 transition-opacity duration-700 ${
             index === currentIndex ? "opacity-100" : "opacity-0"
           }`}
@@ -40,12 +43,13 @@ export default function ImageSlider() {
             src={img.src}
             alt={img.alt}
             fill
-            quality={60}
+            quality={65}
             sizes="(max-width: 768px) 100vw, 
          (max-width: 1200px) 50vw, 
          33vw"
             className="object-cover rounded-xl"
             priority={index === 0}
+            fetchPriority={index === 0 ? "high" : "auto"}
             loading={index === 0 ? "eager" : "lazy"}
           />
         </div>

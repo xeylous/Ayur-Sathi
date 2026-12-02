@@ -117,19 +117,24 @@ export default function Home_1() {
             <div className="lg:col-span-5 relative h-64 lg:h-auto min-h-[300px] bg-gray-100 overflow-hidden">
               <AnimatePresence mode="wait">
                 {steps[activeStep].isVideo ? (
-                  <motion.video
-                    key={activeStep}
-                    src={steps[activeStep].bgImage}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6 }}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+                  isInView ? (
+                    <motion.video
+                      key={activeStep}
+                      src={steps[activeStep].bgImage}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="metadata"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.6 }}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#31572C]/20 to-[#90A955]/20" />
+                  )
                 ) : (
                   <motion.img
                     key={activeStep}

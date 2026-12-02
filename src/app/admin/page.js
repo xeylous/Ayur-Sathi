@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Admin/Sidebar";
 import StatusDisplay from "@/components/Admin/StatusDisplay";
 import Dashboard from "@/components/Admin/Dashboard";
@@ -16,7 +17,14 @@ import ManageCropInfo from "@/components/Admin/ManageCropInfo";
 import { Menu } from "lucide-react";
 
 const AdminPage = () => {
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, loading } = useAuth();
+  const isAdmin =
+    user?.role === "admin" ||
+    user?.type === "admin" ||
+    user?.role === "store_admin" ||
+    user?.type === "store_admin";
+
   const [activeTab, setActiveTab] = useState(
     user?.role === "store_admin" || user?.type === "store_admin"
       ? "laboratory"
@@ -29,6 +37,20 @@ const AdminPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const isStoreAdmin = user?.role === "store_admin" || user?.type === "store_admin";
+
+  useEffect(() => {
+    if (!loading && !isAdmin) {
+      router.replace("/admin-login");
+    }
+  }, [loading, isAdmin, router]);
+
+  if (loading || !isAdmin) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50 text-sm text-gray-500">
+        Verifying admin access...
+      </div>
+    );
+  }
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);

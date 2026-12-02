@@ -5,8 +5,15 @@ import CropInfo from "@/models/CropInfo";
 export async function GET() {
   try {
     await connectDB();
-    const info = await CropInfo.find({});
-    return NextResponse.json({ success: true, data: info });
+    const info = await CropInfo.find({}).lean();
+    return NextResponse.json(
+      { success: true, data: info },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (error) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

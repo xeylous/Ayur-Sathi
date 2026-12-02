@@ -161,8 +161,7 @@ export const AuthProvider = ({ children }) => {
     publicRoutes.includes(pathname) ||
     pathname.startsWith("/batchid") ||
     pathname.startsWith("/marketplace") ||
-    pathname.startsWith("/api/public") ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/api/public");
 
   // ----------------------------
   //  VERIFY TOKEN — RUNS ONCE
@@ -215,13 +214,25 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (loading) return;
 
+    const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+    const isAdminUser =
+      user?.role === "admin" ||
+      user?.type === "admin" ||
+      user?.role === "store_admin" ||
+      user?.type === "store_admin";
+
+    if (isAdminRoute && !isAdminUser) {
+      router.replace("/admin-login");
+      return;
+    }
+
     if (!user && !isPublicRoute) {
       router.replace("/login");
     }
-  }, [loading, user, pathname]);
+  }, [loading, user, pathname, isPublicRoute, router]);
 
   // ----------------------------
-  //  KEEP SERVER ALIVE — ONCE
+  //  KEEP SERVER ALIVE — DEFERRED AFTER INITIAL LOAD
   // ----------------------------
   useEffect(() => {
     const SERVER_URL = "https://ayurgyani.onrender.com/ping";
@@ -232,10 +243,12 @@ export const AuthProvider = ({ children }) => {
       } catch {}
     };
 
-    pingServer(); // run once on load
-
+    const initialTimer = setTimeout(pingServer, 5000);
     const interval = setInterval(pingServer, 10 * 60 * 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, []);
 
   // ----------------------------
@@ -319,9 +332,9 @@ export const AuthProvider = ({ children }) => {
   // console.log("user",user);
   
   // ----------------------------
-  // LOAD SKELETON DURING VERIFY
+  // LOAD SKELETON ONLY ON PROTECTED ROUTES DURING VERIFY
   // ----------------------------
-  if (loading) return <LandingSkeleton />;
+  if (loading && !isPublicRoute) return <LandingSkeleton />;
 
   return (
     <AuthContext.Provider value={value}>

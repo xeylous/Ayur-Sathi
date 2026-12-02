@@ -1,25 +1,34 @@
 import mongoose from "mongoose";
 
+// Cache the connection and in-flight promise across serverless invocations
+let cached = global.mongoose;
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
+}
+
 export const connectDB = async () => {
-  // Check if already connected using Mongoose's connection state
-  // readyState: 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
-  if (mongoose.connection.readyState === 1) {
-    console.log("Using existing database connection");
-    return;
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
   }
 
-  // If currently connecting, wait for it to complete
-  if (mongoose.connection.readyState === 2) {
-    console.log("Database connection in progress, waiting...");
-    return;
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(process.env.MONGO_URI, {
+        dbName: "ayursathi",
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 5000,
+        bufferCommands: false,
+      })
+      .then((m) => m)
+      .catch((err) => {
+        cached.promise = null;
+        throw err;
+      });
   }
 
   try {
-    console.log("Establishing new database connection...");
-    await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "ayursathi",
-    });
-    console.log("✅ Database connected successfully");
+    cached.conn = await cached.promise;
+    return cached.conn;
   } catch (error) {
     console.error("❌ Database connection error:", error);
     throw new Error("Database connection failed");

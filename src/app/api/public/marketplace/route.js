@@ -67,10 +67,17 @@ export async function GET(req) {
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      data: formattedData
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: formattedData
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        },
+      }
+    );
   } catch (error) {
     console.error("GET /api/public/marketplace error:", error);
     return NextResponse.json(

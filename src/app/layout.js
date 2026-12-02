@@ -5,16 +5,18 @@ import { FarmerProvider } from "@/context/FarmerContext";
 import { CropProvider } from "@/context/CropContext"; 
 import { Analytics } from '@vercel/analytics/next';
 // import SocketInitializer from "./SocketInitializer";
-import ChatbotAssistant from "@/components/ChatbotAssistant";
+import ClientChatbot from "@/components/ClientChatbot";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata = {
@@ -38,7 +40,7 @@ export default function RootLayout({ children }) {
         <Analytics />
         </CropProvider>
         </FarmerProvider>
-        <ChatbotAssistant />
+        <ClientChatbot />
         </AuthProvider>
       </body>
     </html>

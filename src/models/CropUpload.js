@@ -135,5 +135,12 @@ const CropUploadSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Indexes for frequent dashboard, lab, and manufacturer queries
+CropUploadSchema.index({ uniqueId: 1, createdAt: -1 });
+CropUploadSchema.index({ status: 1, createdAt: -1 });
+CropUploadSchema.index({ speciesId: 1 });
+CropUploadSchema.index({ acceptedBy: 1, status: 1 });
+CropUploadSchema.index({ acceptedByManu: 1, isManufactured: 1 });
+
 export default mongoose.models.CropUpload ||
   mongoose.model("CropUpload", CropUploadSchema);

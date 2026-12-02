@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 
 const CropContext = createContext();
 
@@ -7,9 +7,11 @@ export function CropProvider({ children }) {
   const [cachedCrops, setCachedCrops] = useState({});
   const [speciesList, setSpeciesList] = useState([]);
   const [infoList, setInfoList] = useState([]);
-  const [isCropsLoading, setIsCropsLoading] = useState(true);
+  const [isCropsLoading, setIsCropsLoading] = useState(false);
+  const hasFetchedRef = useRef(false);
 
-  const refreshCrops = async () => {
+  const refreshCrops = useCallback(async () => {
+    hasFetchedRef.current = true;
     try {
       setIsCropsLoading(true);
       const [resSpecies, resInfo] = await Promise.all([
@@ -31,20 +33,28 @@ export function CropProvider({ children }) {
     } finally {
       setIsCropsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    refreshCrops();
   }, []);
+
+  const ensureCropsLoaded = useCallback(() => {
+    if (!hasFetchedRef.current) {
+      refreshCrops();
+    }
+  }, [refreshCrops]);
 
   return (
     <CropContext.Provider value={{ 
       cachedCrops, setCachedCrops, 
-      speciesList, infoList, isCropsLoading, refreshCrops
+      speciesList, infoList, isCropsLoading, refreshCrops, ensureCropsLoaded
     }}>
       {children}
     </CropContext.Provider>
   );
 }
 
-export const useCropCache = () => useContext(CropContext);
+export const useCropCache = () => {
+  const context = useContext(CropContext);
+  useEffect(() => {
+    context?.ensureCropsLoaded?.();
+  }, [context]);
+  return context;
+};

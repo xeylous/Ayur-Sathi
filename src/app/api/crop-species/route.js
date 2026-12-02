@@ -5,8 +5,15 @@ import CropSpecies from "@/models/CropSpecies";
 export async function GET() {
   try {
     await connectDB();
-    const species = await CropSpecies.find({});
-    return NextResponse.json({ success: true, data: species });
+    const species = await CropSpecies.find({}, { name: 1, speciesId: 1 }).lean();
+    return NextResponse.json(
+      { success: true, data: species },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (error) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

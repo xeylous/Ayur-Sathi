@@ -1,10 +1,24 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    transpilePackages: ['recharts'],
+    compress: true,
+    poweredByHeader: false,
+    images: {
+        formats: ['image/avif', 'image/webp'],
+        minimumCacheTTL: 2592000,
+    },
 
-    // Security headers for clickjacking mitigation and best practices
+    // Security and caching headers
     async headers() {
         return [
+            {
+                source: '/:all*(svg|jpg|jpeg|png|webp|avif|gif|ico)',
+                headers: [
+                    {
+                        key: 'Cache-Control',
+                        value: 'public, max-age=31536000, immutable',
+                    },
+                ],
+            },
             {
                 source: '/(.*)',
                 headers: [

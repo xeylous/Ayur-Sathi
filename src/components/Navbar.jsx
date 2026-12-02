@@ -104,16 +104,7 @@ export default function Navbar() {
     if (user.type === "manu") return user.manuId;
     return user.name;
   };
-  // console.log("user nav",user);
-  if (loading) {
-    return (
-      <header className="sticky top-0 z-40 border-b bg-white/80 backdrop-blur">
-        <div className="flex justify-center items-center h-16">
-          {/* <span>Loading...</span> */}
-        </div>
-      </header>
-    );
-  }
+  // Render navbar immediately so SSR & initial paint are never blocked by auth check
 
   return (
     <>
@@ -164,7 +155,9 @@ export default function Navbar() {
             )}
           </Link>
 
-          {user ? (
+          {loading ? (
+            <div className="hidden sm:flex items-center gap-3 w-[184px] h-9" aria-hidden="true" />
+          ) : user ? (
             <div className="hidden sm:flex items-center gap-4">
               <Link
                 href={getProfileLink()}
@@ -288,7 +281,7 @@ export default function Navbar() {
                   )}
                 </Link>
 
-                {user ? (
+                {loading ? null : user ? (
                   <>
                      <Link
                       href={getMobileProfileLink()}
