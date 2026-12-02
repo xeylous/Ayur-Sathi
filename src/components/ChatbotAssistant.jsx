@@ -1,10 +1,329 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { MessageCircle, X, Sparkles, CheckCircle2, ShieldAlert, Mail, BookOpen, RefreshCw, Send, LogOut, Clock } from "lucide-react";
+import {
+  MessageCircle,
+  X,
+  Sparkles,
+  CheckCircle2,
+  ShieldAlert,
+  Mail,
+  BookOpen,
+  RefreshCw,
+  Send,
+  LogOut,
+  Clock,
+  FileText,
+  Sprout,
+  Link2,
+  ExternalLink,
+  AlertTriangle,
+} from "lucide-react";
 import Image from "next/image";
 import CryptoJS from "crypto-js";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { motion, AnimatePresence } from "framer-motion";
+
+// Sanitize URLs rendered from AI or API responses
+const sanitizeUrl = (url) => {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (["http:", "https:", "mailto:"].includes(parsed.protocol)) {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+// Polished Markdown renderer for AI assistant responses
+function BotMarkdownMessage({ text }) {
+  return (
+    <div className="min-w-0 break-words space-y-1.5 text-gray-700">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: ({ children }) => (
+            <h3 className="text-sm sm:text-[15px] font-bold text-[#1f3a1c] mt-3 first:mt-0 mb-1.5 tracking-tight leading-snug">
+              {children}
+            </h3>
+          ),
+          h2: ({ children }) => (
+            <h4 className="text-[13px] sm:text-sm font-bold text-[#1f3a1c] mt-3 first:mt-0 mb-1 tracking-tight leading-snug">
+              {children}
+            </h4>
+          ),
+          h3: ({ children }) => (
+            <h5 className="text-xs sm:text-[13px] font-bold text-[#31572C] mt-2.5 first:mt-0 mb-1 tracking-tight">
+              {children}
+            </h5>
+          ),
+          h4: ({ children }) => (
+            <h6 className="text-xs font-semibold text-[#31572C] mt-2 first:mt-0 mb-0.5">
+              {children}
+            </h6>
+          ),
+          p: ({ children }) => (
+            <p className="text-xs sm:text-[13.5px] leading-relaxed text-gray-700 mb-2 last:mb-0 break-words">
+              {children}
+            </p>
+          ),
+          strong: ({ children }) => (
+            <strong className="font-semibold text-gray-900">{children}</strong>
+          ),
+          em: ({ children }) => (
+            <em className="italic text-gray-700">{children}</em>
+          ),
+          ul: ({ children }) => (
+            <ul className="space-y-1.5 my-2 pl-4 list-disc marker:text-[#4F772D]">
+              {children}
+            </ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="space-y-1.5 my-2 pl-4 list-decimal marker:text-[#4F772D] marker:font-semibold">
+              {children}
+            </ol>
+          ),
+          li: ({ children }) => (
+            <li className="text-xs sm:text-[13.5px] leading-relaxed text-gray-700 pl-0.5 break-words">
+              {children}
+            </li>
+          ),
+          blockquote: ({ children }) => (
+            <blockquote className="my-2 pl-3 border-l-2 border-[#90A955] bg-[#F9FAF6] py-1.5 pr-2.5 rounded-r-lg text-xs sm:text-[13px] text-[#31572C]">
+              {children}
+            </blockquote>
+          ),
+          hr: () => <hr className="my-2.5 border-t border-[#90A955]/20" />,
+          a: ({ href, children }) => {
+            const safeHref = sanitizeUrl(href);
+            if (!safeHref) return <span>{children}</span>;
+            return (
+              <a
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#31572C] underline decoration-[#90A955] underline-offset-2 font-medium hover:text-[#4F772D] break-all"
+              >
+                {children}
+              </a>
+            );
+          },
+          code: ({ inline, children }) =>
+            inline ? (
+              <code className="bg-[#ECF39E]/45 text-[#31572C] px-1.5 py-0.5 rounded-md font-mono text-[11px] font-medium break-all">
+                {children}
+              </code>
+            ) : (
+              <code className="block font-mono text-[11px] leading-relaxed">
+                {children}
+              </code>
+            ),
+          pre: ({ children }) => (
+            <pre className="overflow-x-auto rounded-xl bg-gray-900 text-gray-100 p-3 my-2 text-[11px] leading-relaxed">
+              {children}
+            </pre>
+          ),
+          // Render Markdown tables as responsive stacked cards to prevent cramped horizontal scrolling
+          table: ({ children }) => (
+            <div className="my-2.5 space-y-2">{children}</div>
+          ),
+          thead: () => null,
+          tbody: ({ children }) => <div className="space-y-2">{children}</div>,
+          tr: ({ children }) => (
+            <div className="rounded-xl border border-[#90A955]/25 bg-[#F9FAF6] p-2.5 space-y-1 text-xs">
+              {children}
+            </div>
+          ),
+          th: ({ children }) => (
+            <div className="font-semibold text-[#31572C]">{children}</div>
+          ),
+          td: ({ children }) => (
+            <div className="text-gray-700 leading-relaxed break-words">
+              {children}
+            </div>
+          ),
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+// Structured Batch Verification Report Card
+function BatchVerificationCard({ batch }) {
+  const [openingCert, setOpeningCert] = useState(false);
+
+  if (!batch || !batch.batchId) {
+    return (
+      <div className="flex items-start gap-2.5 text-xs sm:text-[13px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">
+        <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          {batch?.message || "Batch record could not be found. Please verify the Batch ID and try again."}
+        </p>
+      </div>
+    );
+  }
+
+  const normalizedStatus = (batch.status || "").toLowerCase();
+  const isApproved = normalizedStatus === "approved" || normalizedStatus === "verified";
+  const isRejected = normalizedStatus === "rejected";
+  const safeCertUrl = sanitizeUrl(batch.certificateUrl);
+  const herbName = batch.herbName || batch.speciesName || batch.speciesId || "Not Specified";
+
+  return (
+    <div className="space-y-3 text-xs sm:text-[13px] leading-relaxed text-gray-700 min-w-0">
+      {/* Report Title */}
+      <div className="flex items-center gap-2 pb-2 border-b border-[#90A955]/20">
+        <span className="text-base leading-none" aria-hidden="true">🌿</span>
+        <h4 className="text-sm font-bold text-[#1f3a1c] tracking-tight">
+          Batch Verification Report
+        </h4>
+      </div>
+
+      {/* Batch Information */}
+      <div className="space-y-1">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4F772D]">
+          Batch Information
+        </p>
+        <ul className="space-y-1 pl-1">
+          <li className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-[#4F772D]">•</span>
+            <span className="font-semibold text-gray-900">Batch ID:</span>
+            <span className="font-mono text-[11.5px] font-semibold text-[#31572C] bg-[#ECF39E]/45 px-1.5 py-0.5 rounded">
+              {batch.batchId}
+            </span>
+          </li>
+          <li className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-[#4F772D]">•</span>
+            <span className="font-semibold text-gray-900">Herb Name:</span>
+            <span className="font-medium text-gray-800">{herbName}</span>
+          </li>
+          {batch.lastUpdated && (
+            <li className="flex flex-wrap items-baseline gap-1.5">
+              <span className="text-[#4F772D]">•</span>
+              <span className="font-semibold text-gray-900">Updated:</span>
+              <span className="text-gray-600">{batch.lastUpdated}</span>
+            </li>
+          )}
+        </ul>
+      </div>
+
+      {/* Verification Status */}
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4F772D]">
+          Verification Status
+        </p>
+        {isApproved ? (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs">
+            <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+            <span>Verified &amp; Approved</span>
+          </div>
+        ) : isRejected ? (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-800 font-semibold text-xs">
+            <ShieldAlert size={14} className="text-red-600 shrink-0" />
+            <span>{batch.status}</span>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-xs">
+            <Clock size={14} className="text-amber-600 shrink-0" />
+            <span>{batch.status || "Pending Review"}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Quality Details */}
+      <div className="space-y-1">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4F772D]">
+          Quality Details
+        </p>
+        {isApproved ? (
+          <ul className="space-y-1 pl-4 list-disc marker:text-[#4F772D] text-gray-700">
+            <li>Lab testing completed.</li>
+            <li>Harvest details recorded.</li>
+            <li>
+              {safeCertUrl
+                ? "Blockchain certificate successfully issued."
+                : "Batch approval recorded in registry."}
+            </li>
+          </ul>
+        ) : isRejected ? (
+          <ul className="space-y-1 pl-4 list-disc marker:text-red-500 text-gray-700">
+            <li>Batch did not pass quality verification.</li>
+            {batch.rejectionReason && (
+              <li>
+                <span className="font-semibold text-gray-900">Reason:</span>{" "}
+                {batch.rejectionReason}
+              </li>
+            )}
+          </ul>
+        ) : (
+          <ul className="space-y-1 pl-4 list-disc marker:text-amber-500 text-gray-700">
+            <li>Harvest details recorded.</li>
+            <li>Laboratory verification is currently in progress.</li>
+          </ul>
+        )}
+      </div>
+
+      {/* What This Means */}
+      <div className="space-y-1 bg-[#F9FAF6] border border-[#90A955]/20 rounded-xl p-2.5">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4F772D]">
+          What This Means
+        </p>
+        <p className="text-xs leading-relaxed text-gray-700">
+          {isApproved
+            ? "This batch has successfully passed the recorded quality checks and has an issued blockchain certificate. It is ready for consideration in Ayurvedic preparations."
+            : isRejected
+            ? "This batch has been flagged during verification and is not approved for Ayurvedic preparations."
+            : "This batch is awaiting final laboratory sign-off before its blockchain certificate can be issued."}
+        </p>
+      </div>
+
+      {/* Available Documents */}
+      <div className="space-y-2 pt-0.5">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#4F772D]">
+          Available Documents
+        </p>
+        <ul className="space-y-1.5 text-xs text-gray-700">
+          <li className="flex items-center gap-2">
+            <FileText size={13} className="text-[#4F772D] shrink-0" />
+            <span>Laboratory Report</span>
+          </li>
+          <li className="flex items-center gap-2">
+            <Sprout size={13} className="text-[#4F772D] shrink-0" />
+            <span>Harvest History</span>
+          </li>
+          <li className="flex items-center gap-2">
+            <Link2 size={13} className="text-[#4F772D] shrink-0" />
+            <span>Blockchain Certificate</span>
+          </li>
+        </ul>
+
+        {safeCertUrl && (
+          <button
+            onClick={() => {
+              setOpeningCert(true);
+              setTimeout(() => {
+                window.open(safeCertUrl, "_blank", "noopener,noreferrer");
+                setOpeningCert(false);
+              }, 300);
+            }}
+            className="mt-1.5 w-full flex items-center justify-center gap-2 bg-[#31572C] hover:bg-[#4F772D] text-white py-2.5 px-3 rounded-xl transition text-xs font-semibold shadow-sm cursor-pointer"
+          >
+            <ExternalLink size={14} />
+            <span>{openingCert ? "Opening Certificate..." : "View Blockchain Certificate"}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // Enterprise AyurGyani API Endpoint Configuration
 const AYURGYANI_API_URL = process.env.NEXT_PUBLIC_AYURGYANI_URL || "https://ayurgyani-api.onrender.com";
@@ -93,8 +412,8 @@ export default function ChatbotAssistant() {
     ]);
   }, [clearInactivityTimers]);
 
-  const DEFAULT_GREETING = 
-    "Namaste 🙏 Welcome to AyurSathi!\n\nHow can I assist your wellness journey today? You can:\n• Enter a Batch ID (e.g., ASW-2025-5031) to trace your herb's harvest, lab reports & blockchain provenance.\n• Ask any question about Ayurvedic herbs, natural remedies, or safety guidelines.";
+  const DEFAULT_GREETING =
+    "Namaste 🙏 Welcome to **AyurSathi**!\n\nHow can I assist your wellness journey today? You can:\n- Enter a **Batch ID** (e.g., `ASW-2025-5031`) to trace your herb's harvest, lab reports, and blockchain provenance.\n- Ask any question about **Ayurvedic herbs**, natural remedies, or safety guidelines.";
 
   // Initial Onboarding Greeting
   const startNewConversation = useCallback(async (currentUserId) => {
@@ -297,7 +616,7 @@ export default function ChatbotAssistant() {
 
       {/* Professional Chat Window */}
       {open && (
-        <div className="fixed bottom-20 right-5 w-85 sm:w-96 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden z-[100000] h-[520px]">
+        <div className="fixed bottom-20 right-3 sm:right-5 w-[calc(100vw-1.5rem)] sm:w-[400px] md:w-[420px] h-[min(560px,calc(100vh-6.5rem))] bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden z-[100000]">
           {/* Header */}
           <div className="bg-[#31572C] text-white flex items-center justify-between px-5 py-3.5 shadow-md relative overflow-hidden">
             {/* Top subtle gradient highlight line */}
@@ -348,57 +667,34 @@ export default function ChatbotAssistant() {
           </div>
 
           {/* Main Messages Area */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#F9FAF6]">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5 bg-[#F9FAF6]">
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`p-3.5 rounded-2xl max-w-[85%] text-xs sm:text-sm leading-relaxed ${
+                className={`px-4 py-3 rounded-2xl min-w-0 break-words leading-relaxed ${
                   m.sender === "bot"
                     ? m.isWarning
-                      ? "bg-amber-50 border border-amber-200 text-amber-900 shadow-sm"
+                      ? "max-w-[90%] sm:max-w-[86%] rounded-tl-sm bg-amber-50 border border-amber-200 text-amber-900 shadow-sm"
                       : m.isEndedNotice
-                      ? "bg-gray-100 border border-gray-200 text-gray-700 shadow-sm"
-                      : "bg-white border border-[#90A955]/20 shadow-sm text-gray-800"
-                    : "bg-[#31572C] text-white ml-auto shadow-md"
+                      ? "max-w-[90%] sm:max-w-[86%] rounded-tl-sm bg-gray-100 border border-gray-200 text-gray-700 shadow-sm"
+                      : "max-w-[90%] sm:max-w-[86%] rounded-tl-sm bg-white border border-[#90A955]/25 shadow-sm text-gray-800"
+                    : "max-w-[85%] sm:max-w-[80%] rounded-tr-sm bg-[#EEF5DB] border border-[#90A955]/35 text-[#1f3a1c] ml-auto shadow-sm text-xs sm:text-[13.5px] font-medium"
                 }`}
               >
                 {/* Regular Bot / User Text */}
                 {m.type !== "batch" && (
-                  <div>
-                    <p className="whitespace-pre-wrap">{m.text}</p>
+                  <div className="min-w-0">
+                    {m.sender === "bot" ? (
+                      <BotMarkdownMessage text={m.text} />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                    )}
                     {m.sender === "bot" && renderToolBadges(m.toolsExecuted)}
                   </div>
                 )}
 
                 {/* Batch Status Card */}
-                {m.type === "batch" && (
-                  <>
-                    <div className="text-xs leading-relaxed whitespace-pre-wrap font-mono bg-[#f8fae3] p-3 rounded-xl border border-[#90A955]/30 text-[#31572C]">
-                      {`📦 Batch Status Record
-
-🆔 Batch ID: ${m.batch.batchId}
-🌱 Species: ${m.batch.speciesId}
-🟢 Status: ${m.batch.status}
-🕒 Updated: ${m.batch.lastUpdated}
-`}
-                    </div>
-
-                    {m.batch.certificateUrl && (
-                      <button
-                        onClick={() => {
-                          setLoading(true);
-                          setTimeout(() => {
-                            window.open(m.batch.certificateUrl, "_blank");
-                            setLoading(false);
-                          }, 800);
-                        }}
-                        className="mt-3 w-full bg-[#90A955] hover:bg-[#4F772D] text-white py-2.5 rounded-xl transition text-xs font-bold shadow-sm cursor-pointer"
-                      >
-                        {loading ? "⏳ Opening..." : "📄 View Blockchain Certificate"}
-                      </button>
-                    )}
-                  </>
-                )}
+                {m.type === "batch" && <BatchVerificationCard batch={m.batch} />}
               </div>
             ))}
 
